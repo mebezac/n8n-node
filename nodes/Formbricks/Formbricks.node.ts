@@ -1,12 +1,12 @@
 import {
+  IHookFunctions,
   INodeType,
   INodeTypeDescription,
   IWebhookFunctions,
   IWebhookResponseData,
 } from "n8n-workflow";
 
-import { apiRequest, getSurveys } from "./GenericFunctions";
-import { IHookFunctions } from "n8n-core";
+import { apiRequest, getEnvironmentId, getSurveys } from "./GenericFunctions";
 
 export class Formbricks implements INodeType {
   description: INodeTypeDescription = {
@@ -116,15 +116,19 @@ export class Formbricks implements INodeType {
         const surveyIds = this.getNodeParameter("surveyIds") as Array<string>;
         const events = this.getNodeParameter("events");
 
-        const body = {
-          url: webhookUrl,
-          triggers: events,
-          surveyIds: surveyIds,
-          source: "n8n",
-        };
-        const endpoint = "/webhooks";
-
         try {
+          // Get the environment ID from the management API
+          const environmentId = await getEnvironmentId.call(this);
+
+          const body = {
+            url: webhookUrl,
+            triggers: events,
+            surveyIds: surveyIds,
+            source: "n8n",
+            environmentId: environmentId,
+          };
+          const endpoint = "/webhooks";
+
           const response = await apiRequest.call(this, "POST", endpoint, body);
           webhookData.webhookId = response.data.id;
           return true;

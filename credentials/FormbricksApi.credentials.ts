@@ -34,7 +34,7 @@ export class FormbricksApi implements ICredentialType {
   test: ICredentialTestRequest | undefined = {
     request: {
       baseURL: "={{$credentials.host}}/api/v1",
-      url: "=/me",
+      url: "/management/me",
     },
   };
 }

@@ -1,9 +1,10 @@
-import { IHookFunctions, ILoadOptionsFunctions } from "n8n-core";
 import {
   IDataObject,
   IExecuteFunctions,
+  IHookFunctions,
   IHttpRequestMethods,
   IHttpRequestOptions,
+  ILoadOptionsFunctions,
   INodePropertyOptions,
   JsonObject,
   NodeApiError,
@@ -45,6 +46,38 @@ export async function apiRequest(
       "formbricksApi",
       options
     );
+  } catch (error) {
+    throw new NodeApiError(this.getNode(), error as JsonObject);
+  }
+}
+
+/**
+ * Get the environment ID from the management/me endpoint
+ */
+export async function getEnvironmentId(
+  this: IHookFunctions | IExecuteFunctions | ILoadOptionsFunctions
+): Promise<string> {
+  const credentials = await this.getCredentials("formbricksApi");
+
+  const options: IHttpRequestOptions = {
+    baseURL: `${credentials.host}/api/v1`,
+    method: "GET",
+    url: "/management/me",
+    headers: {
+      "x-Api-Key": credentials.apiKey,
+    },
+  };
+
+  try {
+    const response = await this.helpers.httpRequestWithAuthentication.call(
+      this,
+      "formbricksApi",
+      options
+    );
+    if (!response.id) {
+      throw new NodeOperationError(this.getNode(), "No environment ID returned from API");
+    }
+    return response.id;
   } catch (error) {
     throw new NodeApiError(this.getNode(), error as JsonObject);
   }
